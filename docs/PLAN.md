@@ -353,3 +353,31 @@ Register-ScheduledTask `
 3. Execução ponta a ponta em `--dry-run` (limite 3 vagas) + conferência dos screenshots e e-mail de teste.
 4. Validação de parada segura (`NEEDS_HUMAN_ACTION`) diante de CAPTCHA/pergunta desconhecida.
 5. Disparo teste da **Antigravity Automation** de segunda-feira verificando logs, relatório HTML em `data/reports/` e recebimento do e-mail.
+
+---
+
+## Evolução Futura e Metas de Longo Prazo (App PWA + Servidor OCI)
+
+> [!NOTE]
+> Esta seção registra metas futuras de produto após a consolidação das Fases 0–4 no computador pessoal, **sem alterar** o escopo nem a ordem das fases estruturadas acima.
+
+### Visão da Evolução
+Transformar o `job-finder` em um **App PWA** acessível pelo celular e desktop, hospedado em servidor próprio na **Oracle Cloud Infrastructure (OCI)**, permitindo acompanhar candidaturas, baixar PDFs adaptados, receber alertas e destravar vagas em `NEEDS_HUMAN_ACTION` de qualquer lugar.
+
+### Arquitetura-Alvo para o PWA na OCI
+- **API Backend (`FastAPI`)**: camada HTTP/WebSocket sobre os mesmos serviços e repositório de dados do `src/job_finder/`, sem duplicar regra de negócio da CLI.
+- **Frontend PWA**: interface web instalável (`manifest.json` + Service Worker + Web Push opcional) servida com **HTTPS** via Nginx/Caddy.
+- **Boas práticas que facilitam essa transição desde o início**: manter a lógica de negócio desacoplada da CLI (`cli.py` apenas como camada fina chamando funções/serviços puros).
+
+### Considerações Técnicas na OCI
+1. **IP de Datacenter vs. Portais Restritivos (Arquitetura Híbrida)**:
+   - LinkedIn, Gupy e Indeed costumam acionar mais CAPTCHAs/bloqueios em IPs de nuvem (OCI) do que em IPs residenciais.
+   - **Estratégia recomendada**: manter na **OCI (24/7)** o PWA, API, banco de dados, geração de PDFs e coleta via APIs públicas (Greenhouse, Lever, Ashby, RemoteOK, API pública da Gupy), podendo conectar um **worker local residencial** (ex.: via Tailscale) apenas para execuções autenticadas do Playwright nos portais mais sensíveis.
+2. **Recursos da Instância OCI (ARM64 / RAM)**:
+   - Em instâncias **Ampere A1 (`linux/arm64`)**, o stack completo (FastAPI + PWA + Playwright Chromium em Docker) roda com folga de memória.
+   - Em instâncias com 1 GB de RAM (`E2.1.Micro`), priorizar rodar na OCI apenas API + PWA + banco, mantendo o Chromium fora da VM ou migrando para Ampere.
+3. **Motor de IA em Modo Servidor**:
+   - Para execuções autônomas 100% na OCI sem o Antigravity aberto, ativar o módulo opcional `llm/client.py` (ex.: Gemini API ou modelo local compatível com a memória disponível).
+4. **Segurança e Proteção de Dados Pessoais**:
+   - Expor o PWA apenas sob **HTTPS** com autenticação forte (ou acesso restrito via **Cloudflare Access / Tailscale**), mantendo SQLite em volume persistente (ou migrando para PostgreSQL caso evolua para multiusuário).
+
