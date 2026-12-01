@@ -1,0 +1,30 @@
+# ==============================================================================
+# Template de Banco de Respostas Padrão para Formulários de Triagem
+# Copie para private/answers_bank.yaml (ignorado pelo Git) com suas respostas.
+# Perguntas obrigatórias sem correspondência segura devem pausar a candidatura
+# como NEEDS_HUMAN_ACTION (nunca inventar respostas).
+# ==============================================================================
+
+standard:
+  work_authorization_br: true
+  requires_visa_sponsorship: false
+  willing_to_relocate: false
+  notice_period_days: 30
+  english_level: "Avançado"
+  contract_types:
+    - "CLT"
+    - "PJ"
+
+custom_qa:
+  - patterns:
+      - "pretensão salarial"
+      - "salary expectation"
+    answer_pt: "Entre R$ 6.000 e R$ 9.000 mensais, negociável conforme pacote de benefícios."
+    answer_en: "Between BRL 6,000 and BRL 9,000/month, open to discussion based on total compensation."
+
+  - patterns:
+      - "disponibilidade de início"
+      - "notice period"
+      - "start date"
+    answer_pt: "Disponibilidade em até 30 dias após a proposta."
+    answer_en: "Available within 30 days of offer acceptance."
