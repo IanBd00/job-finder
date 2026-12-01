@@ -1,0 +1,41 @@
+# === Dados Pessoais, Credenciais e Sessões (NUNCA VERSIONAR) ===
+private/
+data/
+logs/
+browser_profile/
+.env
+.env.*
+!.env.example
+*.local.yaml
+*.local.json
+
+# === Python ===
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# === Bancos de dados e artefatos gerados ===
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# === Sistema Operacional e Editores ===
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
