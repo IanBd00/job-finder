@@ -6,14 +6,15 @@ Agente autônomo pessoal para **buscar vagas de emprego**, **avaliar aderência 
 
 ## Arquitetura Resumida
 
+- **Motor de IA (*Antigravity-First*)**: usa o próprio **Antigravity** (plano Google Pro, sem API paga) via `.agents/skills/` e **Antigravity Automations** como cérebro de avaliação e adaptação, orquestrando ferramentas CLI determinísticas em Python (com modo API/Task Scheduler opcional para evoluções futuras).
 - **Stack**: Python 3.12+, Playwright, Pydantic, SQLite, Jinja2 + `pypdf`.
-- **Currículo**: perfil mestre estruturado em YAML (`private/master_profile.yaml`) → adaptação validada (*Drafter → Reviewer* anti-alucinação) → HTML/CSS → PDF A4 via Playwright Chromium.
+- **Currículo**: perfil mestre estruturado em YAML (`private/master_profile.yaml`) → adaptação validada (*Drafter → Reviewer* + validador determinístico anti-alucinação) → HTML/CSS → PDF A4 via Playwright Chromium.
 - **Portais-alvo** *(prioridade Brasil + alcance global)*:
   - **Tier 1**: Greenhouse, Lever, Ashby, RemoteOK, We Work Remotely, LinkedIn (Easy Apply + roteamento para ATS).
   - **Tier 2**: Gupy, Programathor, GeekHunter, Vagas.com.
   - **Tier 3**: Indeed, Wellfound, Workday.
 - **Segurança**: defesa contra *prompt injection* (`posting_guard.py`), validação de domínios ATS (`host_verifier.py`), sessões persistentes locais sem senhas no código e pausa segura (*Human-in-the-Loop*) diante de CAPTCHA/2FA.
-- **Agendamento**: CLI desacoplada (`job-finder run --weekly`) acionada via **Windows Task Scheduler** toda segunda-feira (com `-StartWhenAvailable`) ou via **Antigravity Automations**.
+- **Agendamento**: **Antigravity Automations** toda segunda-feira (padrão) ou **Windows Task Scheduler** no modo headless futuro.
 - **Notificações**: relatório HTML local + resumo semanal enviado por **E-mail (SMTP/TLS)**.
 
 ## Documentação

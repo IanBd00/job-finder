@@ -32,7 +32,8 @@ Antes de propor alterações ou implementar qualquer fase, leia:
 - Ao detectar qualquer bloqueio ou pergunta obrigatória desconhecida, o motor deve pausar aquela vaga com segurança, salvar screenshot + PDF adaptado, registrar `NEEDS_HUMAN_ACTION` no SQLite e seguir para a próxima vaga.
 - Respeite limites conservadores (*rate limits*, *jitter*, teto semanal e cooldown por empresa) e sempre valide novos portais em modo `--dry-run` antes de habilitar submissão real.
 
-### 5. Ambiente-Alvo
+### 5. Ambiente-Alvo e Execução de IA (*Antigravity-First*)
 - Sistema principal: **Windows** (PowerShell + Python 3.12+ + `uv` + Playwright).
-- Geração de currículo: **YAML → Jinja2 HTML/CSS → PDF via Playwright Chromium** (verificado com `pypdf`).
+- Motor de IA padrão: **próprio Antigravity (plano Google Pro)** orquestrando a CLI Python determinística via `.agents/skills/` e **Antigravity Automations** (sem exigir chave de API paga); o módulo `llm/client.py` é opcional para evoluções futuras em modo headless/VPS.
+- Geração de currículo: **YAML → Jinja2 HTML/CSS → PDF via Playwright Chromium** (verificado com `pypdf` + validação determinística contra `master_profile.yaml`).
 - Notificações semanais: **E-mail via SMTP/TLS**.

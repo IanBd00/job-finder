@@ -4,8 +4,8 @@
 
 Construir do zero, no repositório `IanBd00/job-finder`, um **agente autônomo de busca de vagas, adaptação de currículo e inscrição automática** executado toda **segunda-feira** no computador pessoal (**Windows**), combinando:
 
-1. **Core autônomo em Python + Playwright**: executável via linha de comando (`job-finder run --weekly`) e agendado para rodar sem intervenção toda segunda-feira, utilizando API de LLM para avaliação de aderência (*fit*) e adaptação de currículo.
-2. **Skills nativas do Antigravity (`.agents/skills/` + `AGENTS.md`)**: inspiradas na organização de *thin-pointer* do repositório de referência [`ai-job-search-dev/ai-job-search`](https://github.com/ai-job-search-dev/ai-job-search), permitindo operar, configurar seu perfil, revisar vagas bloqueadas, preparar entrevistas e adicionar novos portais de forma interativa no Antigravity.
+1. **Arquitetura *Antigravity-First* (usando seu plano Google Pro — custo extra zero de API)**: o próprio **Antigravity** (acionado toda segunda-feira via **Antigravity Automations** ou sob demanda via skills em `.agents/skills/`) atua como cérebro de raciocínio (*Fit Scoring*, *Drafter* e *Reviewer*), eliminando a necessidade de pagar por uma API externa de LLM.
+2. **Ferramentas Determinísticas em Python + Playwright (CLI modular)**: comandos locais rápidos e auditáveis (`job-finder scrape`, `job-finder build-cv`, `job-finder apply`, `job-finder report`) cuidam de scraping, SQLite, segurança (`posting_guard`), renderização PDF, automação segura de browser e envio de e-mail — mantendo a porta aberta para plugar uma API externa (`llm/client.py`) ou Windows Task Scheduler no futuro, se desejar.
 3. **Foco Brasil + Alcance Global**: suporte modular a LinkedIn, Gupy, GeekHunter, Programathor, Vagas.com, ATS internacionais (Greenhouse, Lever, Ashby, Workday) e agregadores globais (Indeed, Wellfound, RemoteOK, We Work Remotely).
 4. **Geração de Currículo ATS-Friendly leve (sem LaTeX)**: perfil mestre estruturado em YAML (`private/master_profile.yaml`) → adaptação controlada com validação anti-alucinação (*Drafter/Reviewer*) → renderização HTML/CSS → PDF via Playwright Chromium + checagem de leitura ATS com `pypdf`.
 5. **Notificações Semanais por E-mail**: envio automático via SMTP/TLS de resumo HTML com vagas aplicadas, alertas e fila de vagas aguardando ação humana.
@@ -16,36 +16,34 @@ Construir do zero, no repositório `IanBd00/job-finder`, um **agente autônomo d
 
 | Aspecto | Referência (`ai-job-search`) | Nosso projeto (`job-finder`) |
 |---|---|---|
-| **Orquestração** | Interativo via Claude Code (`/scrape`, `/rank`, `/apply`) | **Híbrido**: CLI Python autônomo agendado toda segunda-feira + Skills em `.agents/skills/` para uso interativo no Antigravity |
+| **Orquestração & LLM** | Interativo via Claude Code (`/scrape`, `/rank`, `/apply`) | **Antigravity-First**: usa o próprio Antigravity (plano Google Pro, sem API paga) via `.agents/skills/` + Automations toda segunda-feira, orquestrando ferramentas CLI Python (com modo API/Task Scheduler opcional no futuro) |
 | **Geração de PDF** | LaTeX (`lualatex` / `xelatex` — pesado no Windows) | **YAML → HTML/CSS → PDF (Playwright)**, leve, sem dependências externas além do Chromium já usado na automação |
-| **Segurança de Vagas** | `posting_guard.py` contra *prompt injection* + validação de host | **Mantido e aprimorado** como módulo core obrigatório antes de qualquer chamada de LLM |
+| **Segurança de Vagas** | `posting_guard.py` contra *prompt injection* + validação de host | **Mantido e aprimorado** como módulo core obrigatório antes de qualquer vaga chegar ao Antigravity/LLM |
 | **Qualidade do CV** | Loop *Drafter / Reviewer* + validação ATS (`pypdf`) | **Mantido** com auditoria estrita de veracidade contra `master_profile.yaml` |
 | **Inscrição** | Manual (gera os PDFs para o usuário subir) | **Auto-Apply via Playwright** com perfil autenticado local e parada segura (*Human-in-the-Loop*) diante de CAPTCHA/2FA |
 | **Mercado-alvo** | Portais comunitários (foco inicial Europa/Global) | **Prioridade Brasil** (Gupy, LinkedIn BR, GeekHunter, Programathor, Vagas.com) + ATS e agregadores globais |
 
 ---
 
-## Arquitetura Geral e Fluxo de Segunda-feira
+## Arquitetura Geral e Fluxo de Segunda-feira (*Antigravity-First*)
 
 ```mermaid
 flowchart TD
-    T["Gatilho: Segunda-feira 08:00 (Task Scheduler ou Antigravity Automation)"] --> L["Lockfile + Carregamento de Config e SQLite"]
-    L --> S["1. Discovery / Scrapers Modulares (LinkedIn, Gupy, ATS, Agregadores)"]
-    S --> D["2. Deduplicacao Cross-Portal (job_key + SQLite)"]
-    D --> G["3. Security Gate (posting_guard + Validacao de Host)"]
-    G -->|Flagged| FH["Quarentena / Alerta no Relatorio"]
-    G -->|Clean| HF["4. Hard Filters (Blacklist, Cooldown Empresa, Remoto/Cidade, Salario)"]
+    T["Gatilho: Segunda-feira 08:00 (Antigravity Automation ou Task Scheduler futuro)"] --> L["1. CLI: job-finder scrape (Lockfile + SQLite + Portais)"]
+    L --> D["2. Deduplicacao Cross-Portal (job_key) + Security Gate (posting_guard + host_verifier)"]
+    D -->|Flagged| FH["Quarentena / Alerta no Relatorio"]
+    D -->|Clean| HF["3. Hard Filters (Blacklist, Cooldown Empresa, Remoto/Cidade, Salario)"]
     HF -->|Reprovada| SK["Status: SKIPPED"]
-    HF -->|Aprovada| SC["5. LLM Fit Scorer (Nota 0-100 + Analise de Gaps)"]
+    HF -->|Aprovada| SC["4. Cerebro Antigravity / Plano Google Pro (Fit Score 0-100 + Analise de Gaps)"]
     SC -->|Abaixo do corte| LOW["Status: LOW_FIT"]
-    SC -->|Acima do corte| DR["6. CV Drafter (Adapta master_profile.yaml + Respostas)"]
-    DR --> RV["7. CV Reviewer (Auditoria Anti-Alucinacao e Echo Traps)"]
+    SC -->|Acima do corte| DR["5. CV Drafter no Antigravity (Gera tailored_cv.yaml + Respostas)"]
+    DR --> RV["6. CV Reviewer (Auditoria Anti-Alucinacao + Validacao Schema Pydantic)"]
     RV -->|Ajuste necessario| DR
-    RV -->|Aprovado| PDF["8. Render HTML/CSS para PDF + verify_pdf (Checagem ATS)"]
-    PDF --> AP["9. Auto-Apply Engine (Playwright + Sessao Persistente)"]
+    RV -->|Aprovado| PDF["7. CLI: job-finder build-cv (HTML/CSS para PDF + verify_pdf ATS)"]
+    PDF --> AP["8. CLI: job-finder apply (Playwright + Sessao Persistente)"]
     AP -->|CAPTCHA / 2FA / Login / Pergunta Inedita| HITL["Status: NEEDS_HUMAN_ACTION (Screenshot + PDF pronto)"]
     AP -->|Submetida com sucesso| OK["Status: APPLIED (Comprovante + Screenshot + PDF arquivado)"]
-    HITL --> REP["10. Relatorio Semanal HTML + Notificacao por E-mail"]
+    HITL --> REP["9. CLI: job-finder report --send-email (HTML Local + E-mail SMTP)"]
     OK --> REP
     FH --> REP
 ```
@@ -64,10 +62,10 @@ flowchart TD
 > **Privacidade e Gestão de Credenciais (Git & Sessões)**:
 > - **Nunca versione** dados pessoais, currículos reais, chaves de API, senhas SMTP, cookies ou banco SQLite (`private/`, `data/`, `.env`, `browser_profile/` estão bloqueados no `.gitignore`).
 > - Evite salvar senhas de portais em texto puro: a autenticação usa um **perfil persistente do Playwright** (`%LOCALAPPDATA%\job-finder\browser_profile`), onde você faz login + 2FA manualmente uma única vez com `job-finder auth login <portal>`.
-> - Chaves de API de LLM e senha de aplicativo SMTP ficam em `.env` (ignorado pelo Git) ou no **Windows Credential Manager** via `keyring`.
+> - Credenciais SMTP (e eventuais chaves de API futuras) ficam em `.env` (ignorado pelo Git) ou no **Windows Credential Manager** via `keyring`.
 
 > [!IMPORTANT]
-> **Integridade do Currículo (Zero Alucinação)**: O *Reviewer* deve bloquear qualquer candidatura caso o *Drafter* tente inventar tecnologias, cargos, datas, certificações ou métricas que não constem no `private/master_profile.yaml`. O papel da IA é **selecionar, priorizar e alinhar vocabulário real**, nunca fabricar experiência.
+> **Integridade do Currículo (Zero Alucinação)**: O *Reviewer* (além de checagens determinísticas em Python comparando empresas/datas/skills contra `private/master_profile.yaml`) deve bloquear qualquer candidatura caso o *Drafter* tente inventar tecnologias, cargos, datas, certificações ou métricas ausentes no perfil mestre. O papel da IA é **selecionar, priorizar e alinhar vocabulário real**, nunca fabricar experiência.
 
 ---
 
@@ -79,14 +77,14 @@ job-finder/
 ├── README.md                           # Guia de instalação e uso no Windows
 ├── pyproject.toml                      # Dependências (uv/pip), pytest, ruff, entrypoints CLI
 ├── .gitignore                          # Bloqueia private/, data/, .env, browser_profile/, logs/
-├── .env.example                        # Template de variáveis (LLM_PROVIDER, API keys, SMTP)
+├── .env.example                        # Template de variáveis (SMTP e LLM API opcional)
 ├── docs/
 │   └── PLAN.md                         # Este plano de arquitetura e implementação
 │
 ├── .agents/
 │   └── skills/
 │       ├── job-finder-setup/SKILL.md       # Importa CV atual -> gera master_profile.yaml
-│       ├── job-finder-run/SKILL.md         # Executa busca/score/apply (com suporte a --dry-run)
+│       ├── job-finder-run/SKILL.md         # Orquestra ciclo semanal no Antigravity (Google Pro)
 │       ├── job-finder-review/SKILL.md      # Revisa fila NEEDS_HUMAN_ACTION e relatório semanal
 │       ├── job-finder-add-portal/SKILL.md  # Fluxo guiado para adicionar novo portal
 │       └── job-finder-interview/SKILL.md   # Prep de entrevista com base no CV exato enviado
@@ -110,17 +108,17 @@ job-finder/
 │
 ├── src/
 │   └── job_finder/
-│       ├── cli.py                      # CLI (Typer): run, auth, review-blocked, notify, doctor
+│       ├── cli.py                      # CLI (Typer): scrape, build-cv, apply, report, auth, review-blocked, doctor
 │       ├── config.py                   # Pydantic Settings + carregamento seguro de YAML/.env
-│       ├── orchestrator.py             # Pipeline semanal com lockfile, checkpoints e retomada
+│       ├── orchestrator.py             # Lockfile, fila SQLite e orquestração headless opcional
 │       ├── db/
 │       │   ├── models.py               # Schemas Pydantic + ORM/SQLite
 │       │   └── repository.py           # Deduplicação, histórico, cooldown por empresa
 │       ├── security/
 │       │   ├── posting_guard.py        # Defesa contra prompt injection e texto invisível
 │       │   └── host_verifier.py        # Validação de domínios de ATS/portais legítimos
-│       ├── llm/
-│       │   └── client.py               # Abstração agnóstica (Gemini / OpenAI / Anthropic / Ollama)
+│       ├── llm/                        # [OPCIONAL / FUTURO] Para modo headless sem Antigravity
+│       │   └── client.py               # Abstração agnóstica (Gemini API / OpenAI / Ollama)
 │       ├── portals/
 │       │   ├── base.py                 # Interface BasePortalAdapter + detecção de bloqueios
 │       │   ├── registry.py             # Registro dinâmico de adapters habilitados
@@ -134,10 +132,9 @@ job-finder/
 │       │   └── global_boards.py        # RemoteOK, We Work Remotely, Indeed, Wellfound
 │       ├── scoring/
 │       │   ├── hard_filters.py         # Filtros determinísticos pré-LLM
-│       │   └── fit_evaluator.py        # Pontuação 0-100 ponderada + gaps
+│       │   └── schemas.py              # Contratos Pydantic de FitEvaluation (usados pela skill e API)
 │       ├── cv/
-│       │   ├── drafter.py              # Adaptação do master_profile.yaml para a vaga
-│       │   ├── reviewer.py             # Auditoria anti-alucinação e de qualidade
+│       │   ├── validator.py            # Validação determinística anti-alucinação contra master_profile.yaml
 │       │   ├── renderer.py             # Jinja2 HTML -> Playwright PDF (A4)
 │       │   └── verify_pdf.py           # Checagem ATS (pypdf) + contagem de páginas
 │       ├── appliers/
@@ -150,13 +147,13 @@ job-finder/
 │
 ├── scripts/
 │   └── windows/
-│       ├── register_monday_task.ps1    # Registra tarefa no Windows Task Scheduler
+│       ├── register_monday_task.ps1    # Opcional: Windows Task Scheduler (modo headless futuro)
 │       ├── run_monday.ps1              # Wrapper de execução com log rotacionado e venv
-│       └── healthcheck.ps1             # Verifica sessão ativa, chaves e dependências
+│       └── healthcheck.ps1             # Verifica sessão ativa, SMTP e dependências
 │
 ├── data/                               # [GITIGNORED] Gerado em tempo de execução
 │   ├── job_finder.db                   # SQLite principal
-│   ├── artifacts/                      # Subpastas por vaga: cv.pdf, posting.txt, screenshot.png
+│   ├── artifacts/                      # Subpastas por vaga: tailored_cv.yaml, cv.pdf, posting.txt, screenshot.png
 │   └── reports/                        # Relatórios semanais (YYYY-MM-DD.html)
 │
 └── tests/                              # Suíte pytest (unitários + fixtures HTML + ATS)
@@ -244,11 +241,12 @@ class BasePortalAdapter(ABC):
 
 ### 4. Avaliação de Fit e Adaptação de Currículo (`scoring/` e `cv/`)
 
-1. **Hard Filters Determinísticos (`scoring/hard_filters.py`)**: blacklist de empresas, cooldown por empresa, modelo de trabalho incompatível, senioridade fora da faixa, idioma.
-2. **Fit Scorer (`scoring/fit_evaluator.py`)**: avaliação JSON estruturada (0–100) ponderada por Hard Skills (45%), Experiência/Senioridade (30%), Domínio/Contexto (15%) e Condições/Localização/Idioma (10%).
-3. **Drafter (`cv/drafter.py`)**: adapta `private/master_profile.yaml` no idioma da vaga (PT-BR ou EN), priorizando projetos/experiências reais aderentes e gerando respostas curtas a partir de `private/answers_bank.yaml`.
-4. **Reviewer (`cv/reviewer.py`)**: auditoria independente anti-alucinação (nenhuma empresa/cargo/data/tech inventada), anti-*echo traps* e cobertura ATS (máx. 2 iterações).
+1. **Hard Filters Determinísticos (`scoring/hard_filters.py`)**: blacklist de empresas, cooldown por empresa, modelo de trabalho incompatível, senioridade fora da faixa, idioma (executados dentro de `job-finder scrape`, antes de enviar qualquer vaga ao Antigravity).
+2. **Fit Scorer (*Antigravity / Plano Google Pro* + `scoring/schemas.py`)**: o Antigravity avalia as vagas sanitizadas retornadas por `job-finder scrape` seguindo o contrato Pydantic de `FitEvaluation` (0–100 ponderado por Hard Skills 45%, Experiência/Senioridade 30%, Domínio/Contexto 15% e Condições/Localização/Idioma 10%) e grava o resultado via CLI (`job-finder save-eval`).
+3. **Drafter (*Antigravity*)**: para cada vaga acima da nota de corte, gera `data/artifacts/<job_id>/tailored_cv.yaml` no idioma da vaga (PT-BR ou EN), priorizando projetos/experiências reais aderentes de `private/master_profile.yaml` e respostas curtas a partir de `private/answers_bank.yaml`.
+4. **Reviewer (*Antigravity* + `cv/validator.py`)**: dupla camada anti-alucinação — auditoria semântica (*Reviewer* evitando *echo traps*) somada ao validador determinístico `cv/validator.py` que garante em código que todas as empresas, datas, formações e skills do `tailored_cv.yaml` existem no `private/master_profile.yaml`.
 5. **Renderer + Verificação ATS (`cv/renderer.py` + `cv/verify_pdf.py`)**:
+   - Acionado via `job-finder build-cv <job_id>` (que roda `validator.py` → `renderer.py` → `verify_pdf.py`).
    - **Decisão confirmada: YAML → Jinja2 HTML/CSS → PDF via Playwright Chromium** (`page.pdf(format="A4", print_background=True)`), evitando falhas de compilação de LaTeX (`MiKTeX`/`TinyTeX`) em execuções autônomas no Windows e mantendo a arquitetura extensível caso deseje plugar outro renderer no futuro.
    - `verify_pdf.py` valida com `pypdf` a extração limpa de texto (legibilidade ATS) e o limite de páginas (`<= 2`).
 
@@ -263,9 +261,10 @@ class BasePortalAdapter(ABC):
 
 ---
 
-### 6. Agendamento de Segunda-feira no Windows (`scripts/windows/`)
+### 6. Agendamento de Segunda-feira no Windows (`Antigravity Automations` + `scripts/windows/`)
 
-- CLI única e desacoplada (`job-finder run --weekly`), permitindo iniciar no **Windows Task Scheduler** (toda segunda às 08:00 com `-StartWhenAvailable`, lockfile anti-duplicação e logs rotacionados), acionar via **Antigravity Automations** ou migrar futuramente para Docker/VPS sem reescrever o core.
+- **Modo Padrão (*Antigravity-First*, sem API paga)**: configure uma **Automation no Antigravity** toda segunda-feira às 08:00 invocando a skill `job-finder-run`. Assim, o próprio Antigravity (usando seu plano Google Pro) executa o fluxo completo chamando os comandos determinísticos da CLI Python (`scrape` → avalia/adapta → `build-cv` → `apply` → `report --send-email`).
+- **Modo Headless Opcional (evolução futura)**: se um dia quiser rodar sem o Antigravity aberto (ou migrar para mini-PC/VPS/Docker), basta ativar `llm/client.py` com uma chave de API ou Ollama local e registrar a tarefa no **Windows Task Scheduler** (`scripts/windows/register_monday_task.ps1` com `-StartWhenAvailable`, lockfile anti-duplicação e logs rotacionados):
 
 ```powershell
 $Action = New-ScheduledTaskAction `
@@ -286,7 +285,7 @@ Register-ScheduledTask `
     -Action $Action `
     -Trigger $Trigger `
     -Settings $Settings `
-    -Description "Executa busca semanal de vagas, adaptacao de CV e candidaturas automaticas."
+    -Description "Executa busca semanal de vagas, adaptacao de CV e candidaturas automaticas (modo headless opcional)."
 ```
 
 ---
@@ -294,7 +293,7 @@ Register-ScheduledTask `
 ### 7. Integração com Skills do Antigravity (`.agents/skills/` + `AGENTS.md`)
 
 1. **`job-finder-setup`**: lê seu currículo atual (PDF/DOCX) e gera `private/master_profile.yaml`, `private/preferences.yaml` e `private/answers_bank.yaml`.
-2. **`job-finder-run`**: dispara o pipeline sob demanda (com suporte a `--dry-run`, filtro por portal ou rodada extra).
+2. **`job-finder-run`**: **coração do modo Antigravity-First** — dispara `job-finder scrape`, avalia fit e gera/audita `tailored_cv.yaml` usando o próprio modelo do Antigravity (plano Google Pro), chama `build-cv`, `apply` (com suporte a `--dry-run`) e `report --send-email`.
 3. **`job-finder-review`**: revisa o relatório semanal, vagas em `NEEDS_HUMAN_ACTION` e atualiza status de retornos (*entrevista*, *rejeitado*, *oferta*).
 4. **`job-finder-add-portal`**: fluxo padronizado para implementar e testar novos adapters de portais.
 5. **`job-finder-interview`**: preparação para entrevista usando a descrição arquivada + o PDF/YAML exato enviado naquela candidatura.
@@ -316,11 +315,10 @@ Register-ScheduledTask `
 - Implementar schemas Pydantic e camada SQLite (`db/models.py`, `db/repository.py`).
 - Criar a skill `.agents/skills/job-finder-setup/SKILL.md` para gerar `private/master_profile.yaml` a partir do currículo atual.
 
-### Fase 1 — Motor de Inteligência e Geração de PDF (Offline / Sem Auto-Apply)
+### Fase 1 — Segurança, Validação Anti-Alucinação e Geração de PDF (Offline / Sem Auto-Apply)
 - Implementar `security/posting_guard.py` e `security/host_verifier.py`.
-- Implementar `llm/client.py`, `scoring/hard_filters.py` e `scoring/fit_evaluator.py`.
-- Implementar `cv/drafter.py` → `cv/reviewer.py` → `cv/renderer.py` (YAML → HTML/CSS → PDF via Playwright) → `cv/verify_pdf.py`.
-- Validar com 5–10 vagas reais coladas manualmente.
+- Implementar `scoring/hard_filters.py`, `scoring/schemas.py`, `cv/validator.py`, `cv/renderer.py` (YAML → HTML/CSS → PDF via Playwright) e `cv/verify_pdf.py`.
+- Criar a primeira versão da skill `.agents/skills/job-finder-run/SKILL.md` para o Antigravity (plano Google Pro) avaliar e adaptar 5–10 vagas reais coladas manualmente e gerar os PDFs via `job-finder build-cv`.
 
 ### Fase 2 — Portais Tier 1 + Modo `--dry-run`
 - Implementar `BasePortalAdapter`, `appliers/browser.py` (`job-finder auth login`) e `appliers/block_detector.py`.
@@ -331,11 +329,11 @@ Register-ScheduledTask `
 - Implementar adapter **Gupy** e **Programathor / GeekHunter / Vagas.com** (Tier 2).
 - Habilitar submissão real com teto inicial conservador (`5–10` vagas/semana).
 - Implementar `reporting/html_report.py`, `reporting/notifier.py` (SMTP/TLS) e `job-finder review-blocked`.
-- Configurar `scripts/windows/register_monday_task.ps1` e skills restantes em `.agents/skills/`.
+- Configurar a **Automation de segunda-feira no Antigravity** (usando a skill `job-finder-run`) e criar as skills restantes em `.agents/skills/`.
 
 ### Fase 4 — Expansão & Evoluções Futuras
 - Adicionar adapters Tier 3 (**Indeed**, **Wellfound**, **Workday** com fallback assistido).
-- Evoluções opcionais: leitura de e-mails (Gmail/IMAP) para rastrear convites de entrevista automaticamente, métricas de conversão por portal/template e empacotamento Docker para eventual migração para servidor/VPS.
+- Evoluções opcionais: módulo `llm/client.py` + `scripts/windows/register_monday_task.ps1` (caso queira rodar headless fora do Antigravity), leitura de e-mails (Gmail/IMAP) para rastrear convites de entrevista automaticamente, métricas de conversão por portal/template e empacotamento Docker para eventual migração para servidor/VPS.
 
 ---
 
@@ -345,13 +343,13 @@ Register-ScheduledTask `
 - `test_posting_guard.py` (HTML oculto, Unicode invisível, *prompt injection*)
 - `test_host_verifier.py` (ATS oficiais vs. domínios *look-alike*)
 - `test_deduplication.py` (`job_key` cross-portal + cooldown por empresa)
-- `test_cv_pipeline.py` (auditoria anti-alucinação + extração ATS com `pypdf` + contagem de páginas)
+- `test_cv_pipeline.py` (validador determinístico anti-alucinação `cv/validator.py` + extração ATS com `pypdf` + contagem de páginas)
 - `test_portals_parsing.py` (parsers com snapshots HTML locais)
 - `test_email_notifier.py` (montagem HTML/texto + resiliência a falhas de SMTP)
 
 ### Verificação Manual no Windows
-1. `job-finder doctor` (Python, Playwright Chromium, chaves LLM, teste SMTP `job-finder notify test`, YAMLs em `private/`, sessões ativas).
-2. Inspeção visual de 3 PDFs gerados (PT-BR e EN).
-3. `job-finder run --dry-run --limit 3` + conferência dos screenshots e e-mail de teste.
+1. `job-finder doctor` (Python, Playwright Chromium, teste SMTP `job-finder notify test`, YAMLs em `private/`, sessões ativas).
+2. Inspeção visual de 3 PDFs gerados (PT-BR e EN) a partir da skill `job-finder-run`.
+3. Execução ponta a ponta em `--dry-run` (limite 3 vagas) + conferência dos screenshots e e-mail de teste.
 4. Validação de parada segura (`NEEDS_HUMAN_ACTION`) diante de CAPTCHA/pergunta desconhecida.
-5. Disparo manual da tarefa agendada no Windows Task Scheduler (`Start-ScheduledTask -TaskName "JobFinder-Weekly-Monday"`).
+5. Disparo teste da **Antigravity Automation** de segunda-feira verificando logs, relatório HTML em `data/reports/` e recebimento do e-mail.
