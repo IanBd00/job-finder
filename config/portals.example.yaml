@@ -1,0 +1,125 @@
+# ==============================================================================
+# Template de Configuração de Portais (Prioridade Brasil + Global)
+# Copie para private/portals.yaml (ignorado pelo Git) para habilitar/desabilitar.
+# ==============================================================================
+
+portals:
+  # --- Tier 1 (MVP) ---
+  greenhouse:
+    tier: 1
+    enabled: true
+    requires_auth: false
+    max_search_results: 25
+    max_apply_per_run: 5
+    min_delay_seconds: 3.0
+    max_delay_seconds: 8.0
+
+  lever:
+    tier: 1
+    enabled: true
+    requires_auth: false
+    max_search_results: 25
+    max_apply_per_run: 5
+    min_delay_seconds: 3.0
+    max_delay_seconds: 8.0
+
+  ashby:
+    tier: 1
+    enabled: true
+    requires_auth: false
+    max_search_results: 25
+    max_apply_per_run: 5
+    min_delay_seconds: 3.0
+    max_delay_seconds: 8.0
+
+  remoteok:
+    tier: 1
+    enabled: true
+    requires_auth: false
+    max_search_results: 30
+    max_apply_per_run: 5
+    min_delay_seconds: 2.0
+    max_delay_seconds: 5.0
+
+  weworkremotely:
+    tier: 1
+    enabled: true
+    requires_auth: false
+    max_search_results: 30
+    max_apply_per_run: 5
+    min_delay_seconds: 2.0
+    max_delay_seconds: 5.0
+
+  linkedin:
+    tier: 1
+    enabled: false
+    requires_auth: true
+    max_search_results: 20
+    max_apply_per_run: 5
+    min_delay_seconds: 8.0
+    max_delay_seconds: 18.0
+
+  # --- Tier 2 (Brasil) ---
+  gupy:
+    tier: 2
+    enabled: false
+    requires_auth: true
+    max_search_results: 30
+    max_apply_per_run: 5
+    min_delay_seconds: 6.0
+    max_delay_seconds: 15.0
+
+  programathor:
+    tier: 2
+    enabled: false
+    requires_auth: true
+    max_search_results: 20
+    max_apply_per_run: 5
+    min_delay_seconds: 5.0
+    max_delay_seconds: 12.0
+
+  geekhunter:
+    tier: 2
+    enabled: false
+    requires_auth: true
+    max_search_results: 20
+    max_apply_per_run: 5
+    min_delay_seconds: 5.0
+    max_delay_seconds: 12.0
+
+  vagas_com:
+    tier: 2
+    enabled: false
+    requires_auth: true
+    max_search_results: 20
+    max_apply_per_run: 5
+    min_delay_seconds: 5.0
+    max_delay_seconds: 12.0
+
+  # --- Tier 3 (Expansão) ---
+  indeed:
+    tier: 3
+    enabled: false
+    requires_auth: true
+    max_search_results: 20
+    max_apply_per_run: 3
+    min_delay_seconds: 8.0
+    max_delay_seconds: 18.0
+
+  wellfound:
+    tier: 3
+    enabled: false
+    requires_auth: true
+    max_search_results: 20
+    max_apply_per_run: 3
+    min_delay_seconds: 8.0
+    max_delay_seconds: 18.0
+
+  workday:
+    tier: 3
+    enabled: false
+    requires_auth: true
+    max_search_results: 15
+    max_apply_per_run: 3
+    min_delay_seconds: 8.0
+    max_delay_seconds: 18.0

@@ -1,0 +1,89 @@
+# ==============================================================================
+# Template de Perfil Mestre — FONTE ÚNICA DA VERDADE DA CARREIRA
+# Copie para private/master_profile.yaml (ignorado pelo Git) com seus dados reais.
+# Regra inegociável: o pipeline Drafter/Reviewer NUNCA pode inventar fatos
+# ausentes neste arquivo.
+# ==============================================================================
+
+basics:
+  full_name: "Pessoa Exemplo"
+  headline: "Desenvolvedor(a) Backend Python"
+  email: "exemplo@email.com"
+  phone: "+55 11 99999-0000"
+  location:
+    city: "São Paulo"
+    state: "SP"
+    country: "Brasil"
+  links:
+    linkedin: "https://linkedin.com/in/pessoa-exemplo"
+    github: "https://github.com/pessoa-exemplo"
+    portfolio: "https://exemplo.dev"
+
+summaries:
+  pt-BR: >
+    Profissional de engenharia de software com experiência em Python, APIs REST,
+    automação de processos e bancos de dados relacionais, focado(a) em código
+    confiável e entregas orientadas a negócio.
+  en: >
+    Software engineer experienced in Python, REST APIs, process automation,
+    and relational databases, focused on reliable code and business impact.
+
+languages:
+  - name: "Português"
+    proficiency: "Nativo"
+  - name: "Inglês"
+    proficiency: "Avançado"
+
+skills:
+  languages:
+    - "Python"
+    - "SQL"
+    - "TypeScript"
+  frameworks:
+    - "FastAPI"
+    - "Playwright"
+    - "Pytest"
+  databases:
+    - "PostgreSQL"
+    - "SQLite"
+  cloud_devops:
+    - "Docker"
+    - "Git"
+    - "Linux"
+
+experience:
+  - company: "Empresa Exemplo Ltda"
+    role: "Engenheiro(a) de Software Pleno"
+    location: "Remoto — Brasil"
+    start_date: "2023-03"
+    end_date: "present"
+    technologies:
+      - "Python"
+      - "FastAPI"
+      - "PostgreSQL"
+      - "Docker"
+    highlights:
+      - "Desenvolveu APIs REST em FastAPI atendendo serviços internos de alta disponibilidade."
+      - "Reduziu o tempo de processamento de rotinas semanais de 40 minutos para 6 minutos com otimização de queries SQL."
+
+projects:
+  - name: "Sistema de Automação Exemplo"
+    url: "https://github.com/pessoa-exemplo/projeto-exemplo"
+    description: "Ferramenta CLI em Python para coleta, validação e relatórios automatizados."
+    technologies:
+      - "Python"
+      - "SQLite"
+      - "Playwright"
+    highlights:
+      - "Implementou cobertura de testes automatizados com pytest e validação de schemas com Pydantic."
+
+education:
+  - institution: "Universidade Exemplo"
+    degree: "Bacharelado em Ciência da Computação"
+    start_date: "2019-01"
+    end_date: "2023-12"
+
+certifications:
+  - name: "Certificação Exemplo"
+    issuer: "Instituição Exemplo"
+    date: "2024-06"

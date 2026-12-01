@@ -1,0 +1,54 @@
+# ==============================================================================
+# Template de Preferências de Busca e Guardrails
+# Copie para private/preferences.yaml (ignorado pelo Git) e ajuste ao seu perfil.
+# ==============================================================================
+
+target_roles:
+  - "Desenvolvedor Python"
+  - "Backend Engineer"
+  - "Engenheiro de Software"
+
+seniority_levels:
+  - "junior"
+  - "pleno"
+
+work_modes:
+  - "remote"
+  - "hybrid"
+
+preferred_locations:
+  - "Brasil"
+  - "Remoto"
+
+accepted_languages:
+  - "pt-BR"
+  - "en"
+
+salary:
+  currency: "BRL"
+  min_monthly: 6000
+  target_monthly: 9000
+
+scoring:
+  min_fit_score: 75
+  weights:
+    hard_skills: 0.45
+    experience: 0.30
+    domain: 0.15
+    conditions: 0.10
+
+safety_limits:
+  dry_run_default: true
+  max_applications_per_run: 5
+  company_cooldown_days: 21
+
+filters:
+  company_blacklist:
+    - "Empresa Atual Exemplo"
+  required_keywords_any:
+    - "Python"
+  excluded_title_keywords:
+    - "Estágio"
+    - "Intern"
+    - "Diretor"
+    - "VP"
